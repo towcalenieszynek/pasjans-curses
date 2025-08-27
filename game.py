@@ -107,6 +107,9 @@ class GameUIManager:
             elif key == ord('t') and not self.selecting:
                 self.pasjans.rewind(1)
             
+            elif key == ord('h') and not self.selecting:
+                self.pasjans.show_hint()
+            
             elif key == ord('q') and not self.selecting:
                 self.pasjans.save()
                 self.game_state = GameState.MAIN_MENU

@@ -27,6 +27,7 @@ class Renderer:
         curses.init_pair(2, curses.COLOR_CYAN, curses.COLOR_BLACK) #kolor kart Trefl i Pik
         curses.init_pair(3, curses.COLOR_WHITE, curses.COLOR_BLACK) #kolor podstawowy
         curses.init_pair(4, curses.COLOR_YELLOW, curses.COLOR_BLACK) #kolor zaznaczenia
+        curses.init_pair(5, curses.COLOR_GREEN, curses.COLOR_BLACK) #kolor podpowiedzi
         self.def_color = curses.color_pair(3)
 
         pass
@@ -89,7 +90,7 @@ class Renderer:
                         x += len(str(card))
 
                 card = cards[-1] # bierzemy last karte
-                color = 4 if self.in_reserve_stack else card.ui_color()
+                color = 4 if self.in_reserve_stack else (5 if card.hinted else card.ui_color())
                 self.scroutput(0, 14+x, str(card), curses.color_pair(color))
                 x += 5
                 
@@ -100,7 +101,7 @@ class Renderer:
             card = self.reserve_stack.last()
             if card != None:
                 self.scroutput(0, 14, string)
-                color = 4 if self.in_reserve_stack else card.ui_color()
+                color = 4 if self.in_reserve_stack else (5 if card.hinted else card.ui_color())
                 self.scroutput(0, 14+len(string), str(card), curses.color_pair(color))
                 checkbox = '[x]' if self.reserve_stack.last().selected else ''
                 self.scroutput(0, 14+len(string)+5, checkbox)
@@ -117,7 +118,7 @@ class Renderer:
                     y = j+3
                     x = st_pos + 2
                     highlighted = (i == self.selected_col and j == self.selected_row and not self.in_main_stacks and not self.in_reserve_stack)
-                    color = card.ui_color() if not highlighted else 4
+                    color = 4 if highlighted else (5 if card.hinted else card.ui_color())
                     self.scroutput(y, x, str(card), curses.color_pair(color))
                     checkbox = '[x]' if card.selected else ''
                     self.scroutput(y, x + 5, checkbox)
@@ -149,7 +150,7 @@ class Renderer:
                 for j, card in enumerate(list(stack.cards)[:6]): 
                     y = j + st_y + 3
                     x = st_x + 2
-                    color = card.ui_color() if not highlighted else 4
+                    color = 4 if highlighted else (5 if card.hinted else card.ui_color())
                     self.scroutput(y, x, str(card), curses.color_pair(color))
                     if j == len(stack.cards) - 1:
                         checkbox = '[x]' if card.selected else ''
@@ -164,7 +165,7 @@ class Renderer:
             y_offset_for_desc = max(y, y_offset_for_desc) # zeby nie bylo, ze sie nakladaja opisy stackow
         
         st_y = y_offset_for_desc + 3
-        first_column = 'W/A/S/D - poruszanie się po stosach    Enter - wybór   E - dobierz kartę (kiedy na stosie rezerwowym)'
+        first_column = 'W/A/S/D - poruszanie się po stosach    Enter - wybór   E - dobierz kartę (kiedy na stosie rezerwowym)   H - podpowiedź'
         self.center_string(napis, len(first_column), st_y) # napis - to gra.notification
 
         st_y += 2
