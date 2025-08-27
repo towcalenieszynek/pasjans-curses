@@ -1,4 +1,5 @@
 #--- SKRYPT STARTOWY GRY PASJANS ---
+# publikacja na git
 
 import curses
 
