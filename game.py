@@ -53,6 +53,8 @@ class GameUIManager:
                     else:
                         self.selected_col = (self.selected_col - 1) % len(game_state['game_stacks'])
                         self.set_game_row()
+                # Clear hints when user moves cursor
+                self.pasjans.clear_hints()
 
 
 
@@ -63,6 +65,8 @@ class GameUIManager:
                     else:
                         self.selected_col = (self.selected_col + 1) % len(game_state['game_stacks'])
                         self.set_game_row()
+                # Clear hints when user moves cursor
+                self.pasjans.clear_hints()
 
 
             elif key == ord('w'):
@@ -75,6 +79,8 @@ class GameUIManager:
                         self.in_reserve_stack = True
                     else:
                         self.selected_row = max(0, self.selected_row - 1)
+                # Clear hints when user moves cursor
+                self.pasjans.clear_hints()
 
 
             elif key == ord('s'):
@@ -89,6 +95,8 @@ class GameUIManager:
                             self.selected_row = min(len(stack.cards) - 1, self.selected_row + 1)
                     else:
                         self.in_reserve_stack = False
+                # Clear hints when user moves cursor
+                self.pasjans.clear_hints()
 
             elif key == 10:  # Enter
                 self.toggle_selection()

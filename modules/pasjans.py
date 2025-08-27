@@ -280,14 +280,27 @@ class Pasjans:
                 # Podświetl kartę z reserve stacka
                 if not self.reserve_stack.empty():
                     self.reserve_stack.last().hinted = True
-                    self.set_notification('Podpowiedź: Przenieś kartę z stosu rezerwowego', 3)
+                    if move[2] == 'main':
+                        # Ruch do main stacka
+                        target_stack_idx = move[3]
+                        self.set_notification(f'Podpowiedź: Przenieś kartę z stosu rezerwowego na główny stos {target_stack_idx + 1}', 3)
+                    elif move[2] == 'game':
+                        # Ruch do game stacka
+                        target_stack_idx = move[3]
+                        self.set_notification(f'Podpowiedź: Przenieś kartę z stosu rezerwowego na stos gry {target_stack_idx + 1}', 3)
             elif move[0] == 'game':
                 # Podświetl kartę z game stacka
                 source_stack_idx = move[1]
                 card_idx = move[4] if len(move) > 4 else len(self.game_stacks[source_stack_idx].cards) - 1
                 if card_idx < len(self.game_stacks[source_stack_idx].cards):
                     self.game_stacks[source_stack_idx].cards[card_idx].hinted = True
-                    target_type = 'główny' if move[2] == 'main' else 'gry'
-                    self.set_notification(f'Podpowiedź: Przenieś kartę ze stosu {source_stack_idx + 1} na stos {target_type}', 3)
+                    if move[2] == 'main':
+                        # Ruch do main stacka
+                        target_stack_idx = move[3]
+                        self.set_notification(f'Podpowiedź: Przenieś kartę ze stosu gry {source_stack_idx + 1} na główny stos {target_stack_idx + 1}', 3)
+                    elif move[2] == 'game':
+                        # Ruch do innego game stacka
+                        target_stack_idx = move[3]
+                        self.set_notification(f'Podpowiedź: Przenieś kartę ze stosu gry {source_stack_idx + 1} na stos gry {target_stack_idx + 1}', 3)
         else:
             self.set_notification('Brak dostępnych ruchów. Spróbuj dobrać kartę ze stosu rezerwowego.', 3)
