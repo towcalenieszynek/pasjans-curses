@@ -3,6 +3,7 @@ import random
 import copy
 from collections import deque
 import os # Dodano import modułu os
+import time
 
 from modules.card import *
 from modules.stack import Stack
@@ -20,6 +21,11 @@ class Pasjans:
         # zarzadzanie historia
         self.history_Browse = None
         self.history_pointer = 2 # ostatni element
+        
+        # double-click hint functionality
+        self.last_hint_time = 0
+        self.last_hint_move = None
+        self.hint_double_click_window = 1.5  # seconds
 
         self.create_deck()
         self.create_stacks()
@@ -193,6 +199,10 @@ class Pasjans:
         for stack in self.main_stacks:
             for card in list(stack.cards):
                 card.hinted = False
+        
+        # Reset hint tracking when hints are cleared by cursor movement
+        self.last_hint_move = None
+        self.last_hint_time = 0
 
     def find_possible_moves(self):
         """Znajduje możliwe do wykonania ruchy i zwraca listę (źródło, cel)"""
@@ -267,14 +277,94 @@ class Pasjans:
         
         return moves
 
+    def execute_hinted_move(self, move):
+        """Automatycznie wykonuje podpowiedziany ruch"""
+        if not move:
+            return False
+            
+        initial_steps = self.steps
+        
+        try:
+            if move[0] == 'reserve':
+                # Ruch z reserve stacka
+                source_stack = self.reserve_stack
+                if move[2] == 'main':
+                    target_stack = self.main_stacks[move[3]]
+                elif move[2] == 'game':
+                    target_stack = self.game_stacks[move[3]]
+                else:
+                    return False
+                    
+                # Wykonaj ruch (ostatnia karta z reserve stacka)
+                self.move(source_stack, 0, target_stack)
+                
+            elif move[0] == 'game':
+                # Ruch z game stacka
+                source_stack_idx = move[1]
+                source_stack = self.game_stacks[source_stack_idx]
+                card_idx = move[4] if len(move) > 4 else len(source_stack.cards) - 1
+                
+                if move[2] == 'main':
+                    target_stack = self.main_stacks[move[3]]
+                elif move[2] == 'game':
+                    target_stack = self.game_stacks[move[3]]
+                else:
+                    return False
+                    
+                # Wykonaj ruch
+                self.move(source_stack, card_idx, target_stack)
+                
+        except (IndexError, AttributeError):
+            return False
+            
+        # Sprawdź czy ruch się udał przez porównanie liczby kroków
+        return self.steps > initial_steps
+
     def show_hint(self):
-        """Wyświetla podpowiedź - podświetla pierwszą możliwą kartę do ruchu"""
+        """Wyświetla podpowiedź - podświetla pierwszą możliwą kartę do ruchu lub wykonuje ruch przy double-click"""
+        current_time = time.time()
+        
+        # Sprawdź czy to double-click H
+        if (current_time - self.last_hint_time <= self.hint_double_click_window and 
+            self.last_hint_move is not None):
+            
+            # Sprawdź czy ostatni ruch jest nadal możliwy
+            current_moves = self.find_possible_moves()
+            if current_moves and self.last_hint_move in current_moves:
+                # Zachowaj ruch przed wyczyszczeniem podpowiedzi
+                move_to_execute = self.last_hint_move
+                
+                # Wyczyść podpowiedzi wizualne (ale nie resetuj last_hint_move jeszcze)
+                for stack in self.game_stacks:
+                    for card in list(stack.cards):
+                        card.hinted = False
+                if self.reserve_stack.last():
+                    self.reserve_stack.last().hinted = False
+                for stack in self.main_stacks:
+                    for card in list(stack.cards):
+                        card.hinted = False
+                
+                # Wykonaj ruch automatycznie
+                if self.execute_hinted_move(move_to_execute):
+                    self.set_notification('Podpowiedź: Ruch wykonany automatycznie!', 2)
+                    self.last_hint_move = None
+                    self.last_hint_time = 0
+                    return
+                else:
+                    self.set_notification('Nie można wykonać ruchu automatycznie', 2)
+            
+            # Jeśli ruch nie jest możliwy, pokaż nową podpowiedź
+            self.last_hint_move = None
+        
+        # Normalna podpowiedź lub gdy double-click nie zadziałał
         self.clear_hints()
         moves = self.find_possible_moves()
         
         if moves:
             # Wybierz pierwszy dostępny ruch
             move = moves[0]
+            self.last_hint_move = move
+            self.last_hint_time = current_time
             
             if move[0] == 'reserve':
                 # Podświetl kartę z reserve stacka
@@ -304,3 +394,5 @@ class Pasjans:
                         self.set_notification(f'Podpowiedź: Przenieś kartę ze stosu gry {source_stack_idx + 1} na stos gry {target_stack_idx + 1}', 3)
         else:
             self.set_notification('Brak dostępnych ruchów. Spróbuj dobrać kartę ze stosu rezerwowego.', 3)
+            self.last_hint_move = None
+            self.last_hint_time = 0
