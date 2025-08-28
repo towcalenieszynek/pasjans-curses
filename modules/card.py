@@ -32,6 +32,7 @@ class Card:
             self.color_pair = 2
         self.selected = False
         self.covered = True
+        self.hinted = False
 
     def __str__(self):
         if self.covered:
